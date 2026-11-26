@@ -80,6 +80,28 @@ class TestBuildToc(unittest.TestCase):
             "- [T](#t)\n  - [A](#a)\n    - [B](#b)\n      - [C](#c)",
         )
 
+    def test_max_depth_filtering(self):
+        text = "# T\n## A\n### B\n#### C\n"
+        self.assertEqual(
+            build_toc(text, max_depth=2), "- [A](#a)"
+        )
+
+    def test_min_depth_filtering(self):
+        text = "# T\n## A\n### B\n#### C\n"
+        self.assertEqual(
+            build_toc(text, min_depth=3, max_depth=6),
+            "- [B](#b)\n  - [C](#c)",
+        )
+
+    def test_both_depths_combined(self):
+        text = "# T\n## A\n### B\n#### C\n"
+        self.assertEqual(
+            build_toc(text, min_depth=2, max_depth=2), "- [A](#a)"
+        )
+        self.assertEqual(
+            build_toc(text, min_depth=3, max_depth=3), "- [B](#b)"
+        )
+
     def test_empty_when_no_matching_headings(self):
         self.assertEqual(build_toc("# Only a title\n"), "")
 
@@ -156,6 +178,36 @@ class TestCli(unittest.TestCase):
         proc, _ = self.run_cli("# T\n## A\n### B\n#### C\n", "--max-depth", "4")
         self.assertEqual(proc.returncode, 0)
         self.assertIn("- [C](#c)", proc.stdout)
+
+    def test_min_depth_flag(self):
+        proc, _ = self.run_cli("# T\n## A\n### B\n", "--min-depth", "1")
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn("- [T](#t)", proc.stdout)
+        proc, _ = self.run_cli("# T\n## A\n### B\n", "--min-depth", "3")
+        self.assertEqual(proc.returncode, 0)
+        self.assertNotIn("[A](#a)", proc.stdout)
+        self.assertIn("- [B](#b)", proc.stdout)
+
+    def test_both_depth_flags_combined(self):
+        proc, _ = self.run_cli(
+            "# T\n## A\n### B\n#### C\n", "--min-depth", "2", "--max-depth", "2"
+        )
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn("- [A](#a)", proc.stdout)
+        self.assertNotIn("[B](#b)", proc.stdout)
+        self.assertNotIn("[C](#c)", proc.stdout)
+
+    def test_out_of_range_depth_rejected(self):
+        for extra in (
+            ("--max-depth", "7"),
+            ("--max-depth", "0"),
+            ("--min-depth", "0"),
+            ("--min-depth", "4", "--max-depth", "2"),
+        ):
+            proc, _ = self.run_cli("# T\n## A\n", *extra)
+            self.assertEqual(proc.returncode, 2, extra)
+            self.assertIn("error:", proc.stderr)
+            self.assertNotIn("Traceback", proc.stderr)
 
 
 if __name__ == "__main__":

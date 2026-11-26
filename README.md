@@ -20,6 +20,15 @@ python toc.py notes.md -i         # update notes.md in place
 python toc.py notes.md --max-depth 4
 ```
 
+## Heading depth
+
+`--min-depth N` and `--max-depth N` (both 1–6, defaults 2–3) limit the TOC
+to headings between those levels: `--max-depth 2` keeps only `##` headings,
+`--min-depth 3` skips everything shallower than `###`, and the two combine,
+so `--min-depth 2 --max-depth 2` lists `##` headings only. A value outside
+1–6, or a minimum deeper than the maximum, is rejected with an error and
+exit code 2.
+
 ## How to test
 
 ```bash
