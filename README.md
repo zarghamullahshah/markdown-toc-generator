@@ -18,9 +18,12 @@ anchor links, and keeps the TOC fresh between `<!-- TOC -->` markers.
 python toc.py notes.md            # print notes.md with a fresh TOC
 python toc.py notes.md -i         # update notes.md in place
 python toc.py notes.md --max-depth 4
+python toc.py notes.md --check        # exit 0 if the TOC is fresh, 1 if it needs a refresh (writes nothing)
 ```
 
 ## Heading depth
+
+`--check` is for CI and pre-commit hooks: it exits 0 when the TOC is already fresh and 1 when it would change, without writing anything (and it refuses to combine with `-i`).
 
 `--min-depth N` and `--max-depth N` (both 1–6, defaults 2–3) limit the TOC
 to headings between those levels: `--max-depth 2` keeps only `##` headings,

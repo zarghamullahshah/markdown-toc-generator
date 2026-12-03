@@ -212,3 +212,28 @@ class TestCli(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_check_fresh_file_exits_zero(self):
+        proc, after = self.run_cli(
+            "# T\n\n<!-- TOC -->\n- [A](#a)\n<!-- /TOC -->\n\n## A\n", "--check"
+        )
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn("up to date", proc.stdout)
+        self.assertIn("- [A](#a)", after)
+
+    def test_check_stale_file_exits_one_and_writes_nothing(self):
+        content = "# T\n\n<!-- TOC -->\n- [Old](#old)\n<!-- /TOC -->\n\n## A\n"
+        proc, after = self.run_cli(content, "--check")
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("out of date", proc.stderr)
+        self.assertEqual(after, content)
+
+    def test_check_file_without_markers_is_stale(self):
+        proc, after = self.run_cli("# T\n\n## A\n", "--check")
+        self.assertEqual(proc.returncode, 1)
+        self.assertNotIn("<!-- TOC -->", after)
+
+    def test_check_and_in_place_together_is_an_error(self):
+        proc, _ = self.run_cli("# T\n\n## A\n", "--check", "-i")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("error:", proc.stderr)
